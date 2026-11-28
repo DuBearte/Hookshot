@@ -134,7 +134,7 @@ ELF_VK_MAP = """             VMA              LMA     Size Align Out     In     
 """
 # (a stand-in for libc.so.6: a wait it does not export, under an exported pthread_cond_wait, as libc's futex waits are)
 LIBC = "int not_a_wait(int x) { return x + 1; }\nint pthread_cond_wait(int x) { return not_a_wait(x) * 2; }\n" \
-       "int busy_copy(int x) { return x * 3; }\n"
+       "int pthread_cond_clockwait(int x) { return not_a_wait(x) * 4; }\nint busy_copy(int x) { return x * 3; }\n"
 
 
 def linux(failures):
@@ -194,6 +194,9 @@ def linux(failures):
         # (blocked: the leaf an unexported inner function, named not_a_wait, under pthread_cond_wait, under our code)
         if not names.blocked(of("libc.so.6+%x" % (off["not_a_wait"] + 2), "libc.so.6+%x" % (off["pthread_cond_wait"] + 2), "hookshot+5010")):
             failures.append("Linux: a wait under libc's pthread_cond_wait should be blocked, not CPU time")
+        # (std::condition_variable::wait_for, libstdc++'s: pthread_cond_clockwait, the same wait with a clock)
+        if not names.blocked(of("libc.so.6+%x" % (off["not_a_wait"] + 2), "libc.so.6+%x" % (off["pthread_cond_clockwait"] + 2), "hookshot_vk.so+1010")):
+            failures.append("Linux: a wait under libc's pthread_cond_clockwait (condition_variable::wait_for) should be blocked")
         # (controls: libc doing work under our code, and a wait's name only below our first frame, are CPU time)
         if names.blocked(of("libc.so.6+%x" % (off["busy_copy"] + 2), "hookshot_vk.so+3010")):
             failures.append("CONTROL: libc doing work (no wait in its frames) should be CPU time")
