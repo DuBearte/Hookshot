@@ -334,6 +334,9 @@ BROKEN_C = [
 ]
 # (the switches wired to hos_ab_value, one a line in name order, each with why a flip between two of its reads is safe)
 WIRED = {
+    # (read at each guest mutex's lookup; either side finds the same host object, by its index (checked against its key and
+    # kind) or by the table, and an index left in a mutex's word while off is checked again before it is used)
+    "HOS_MUTEX_IX": "host/nn_os_sync.c",
     # (read at each EndRecording; a handed-over segment and a copy are the same kind of block, freed the same way, and the
     # command buffer's next segment is made either way)
     "HOS_NVN_REC_HANDOVER": "host/nvn_native.c",
